@@ -412,6 +412,7 @@
     if (viewName === 'settings') {
       window.Notify.renderSettings();
       renderCategorySettings();
+      bindDataBackup();
     }
   }
 
@@ -572,6 +573,55 @@
     renderCategorySettings();
     renderSectorTabs();
     showToast(`✅ '${label}' 카테고리 추가!`);
+  }
+
+  /* ──────────────────────────────────────────
+     데이터 내보내기 / 가져오기
+     ────────────────────────────────────────── */
+  function bindDataBackup() {
+    const exportBtn = document.getElementById('export-btn');
+    const importBtn = document.getElementById('import-btn');
+    const fileInput = document.getElementById('import-file-input');
+    if (!exportBtn || exportBtn._backupBound) return;
+    exportBtn._backupBound = true;
+
+    // 내보내기: localStorage 전체를 JSON 파일로 다운로드
+    exportBtn.addEventListener('click', () => {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        data[key] = localStorage.getItem(key);
+      }
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      const today = getTodayStr();
+      a.href     = url;
+      a.download = `habit-tracker-backup-${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📤 백업 파일 다운로드됨!');
+    });
+
+    // 가져오기: JSON 파일 선택 → localStorage 복원 → 새로고침
+    importBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        try {
+          const data = JSON.parse(evt.target.result);
+          Object.entries(data).forEach(([k, v]) => localStorage.setItem(k, v));
+          showToast('✅ 데이터 복원 완료! 새로고침할게요...');
+          setTimeout(() => location.reload(), 1200);
+        } catch {
+          showToast('❌ 파일이 올바르지 않아요');
+        }
+      };
+      reader.readAsText(file);
+      fileInput.value = ''; // 같은 파일 재선택 가능하도록 초기화
+    });
   }
 
   /* ──────────────────────────────────────────
