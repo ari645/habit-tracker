@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>데일리 건강 트래커</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 헤더 -->
+  <header id="app-header">
+    <div id="date-display"></div>
+    <div id="habit-count"></div>
+  </header>
+
+  <!-- 홈 뷰 -->
+  <div id="home-view" class="view active">
+    <nav id="sector-tabs">
+      <!-- 동적 렌더링: app.js renderSectorTabs() -->
+    </nav>
+    <!-- 뷰 모드 토글 -->
+    <div id="view-mode-toggle">
+      <button class="view-mode-btn active" data-mode="card">☰ 카드</button>
+      <button class="view-mode-btn" data-mode="table">📅 주간표</button>
+    </div>
+    <!-- 카드 뷰 -->
+    <main id="habit-list"></main>
+    <!-- 주간표 뷰 -->
+    <div id="weekly-table-wrap"></div>
+    <button id="add-btn" class="fab" title="하빗 추가">+</button>
+  </div>
+
+  <!-- 통계 뷰 -->
+  <div id="stats-view" class="view hidden">
+    <div id="stats-habit-select-wrap">
+      <label>하빗 선택</label>
+      <select id="stats-habit-select"></select>
+    </div>
+    <nav id="stats-period-tabs">
+      <button class="period-tab active" data-period="daily">일</button>
+      <button class="period-tab" data-period="weekly">주</button>
+      <button class="period-tab" data-period="monthly">월</button>
+    </nav>
+    <div id="stats-chart-area"></div>
+  </div>
+
+  <!-- 설정 뷰 -->
+  <div id="settings-view" class="view hidden">
+
+    <!-- 봇 설정 안내 -->
+    <div class="info-banner">
+      <strong>텔레그램 봇 만들기</strong><br>
+      1. 텔레그램에서 <code>@BotFather</code> 검색 → <code>/newbot</code><br>
+      2. 봇 이름 입력 → <strong>Bot Token</strong> 복사<br>
+      3. 봇에게 아무 메시지 전송 후 아래 URL에서 Chat ID 확인:<br>
+      <code>https://api.telegram.org/bot&lt;TOKEN&gt;/getUpdates</code>
+    </div>
+
+    <h2 class="section-title">텔레그램 알림 설정</h2>
+    <div class="settings-card">
+      <div class="form-group">
+        <label>Bot Token</label>
+        <input id="tg-token" type="password" placeholder="1234567890:ABC-xyz..." autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>Chat ID</label>
+        <input id="tg-chat-id" placeholder="-100XXXXXXXXX 또는 숫자">
+      </div>
+      <div class="form-group">
+        <label>알림 시간 <span style="color:var(--text-muted);font-size:0.75rem">(여러 개 설정 가능)</span></label>
+        <div id="tg-times-list" class="tg-times-list"></div>
+        <div class="tg-time-add-row">
+          <input id="tg-time-input" type="time" value="09:00">
+          <button id="tg-add-time-btn" class="btn-add-time">+ 추가</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>사이트 URL <span style="color:var(--text-muted);font-size:0.75rem">(알림에 링크 포함)</span></label>
+        <input id="tg-site-url" type="url" placeholder="https://yourusername.github.io/habit-tracker/">
+      </div>
+      <div class="form-group toggle-group">
+        <label>자동 알림 활성화 <span style="color:var(--text-muted);font-size:0.75rem">(앱 열려있을 때)</span></label>
+        <label class="toggle">
+          <input type="checkbox" id="tg-enabled">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="settings-actions">
+        <button id="tg-save-btn" class="btn-primary">저장</button>
+        <button id="tg-test-btn" class="btn-secondary">지금 테스트 발송</button>
+      </div>
+    </div>
+
+    <!-- 카테고리 관리 -->
+    <h2 class="section-title" style="margin-top:24px">카테고리 관리</h2>
+    <div class="settings-card">
+      <div id="category-list" class="category-list">
+        <!-- 동적 렌더링 -->
+      </div>
+      <div class="category-input-row">
+        <input id="new-category-emoji" type="text" placeholder="🏷️" maxlength="2" class="emoji-input">
+        <input id="new-category-label" type="text" placeholder="카테고리 이름 (예: 독서)" maxlength="12">
+        <button id="add-category-btn" class="btn-add-cat">추가</button>
+      </div>
+      <p class="guide-text" style="margin-top:0">기본 카테고리(Personal·Career·Happiness)는 삭제할 수 없어요.</p>
+    </div>
+
+    <h2 class="section-title" style="margin-top:24px">항상 알림 받기 (앱 꺼져 있어도)</h2>
+    <div class="settings-card" id="cron-guide">
+      <p class="guide-text">아래 URL을 <strong>cron-job.org</strong>에 등록하면 앱이 꺼져 있어도 매일 텔레그램 알림이 와요.</p>
+      <ol class="guide-steps">
+        <li><a href="https://cron-job.org" target="_blank" rel="noopener">cron-job.org</a> 무료 가입</li>
+        <li>대시보드 → <strong>CREATE CRONJOB</strong></li>
+        <li>URL에 아래 Webhook URL 입력</li>
+        <li>실행 주기: <strong>매일 지정 시간</strong> 설정</li>
+      </ol>
+      <div class="webhook-box">
+        <div id="webhook-url" class="webhook-url">Bot Token과 Chat ID를 먼저 저장하세요</div>
+        <button id="copy-webhook-btn" class="btn-copy">복사</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 하빗 추가/편집 -->
+  <div id="habit-modal" class="modal hidden">
+    <div class="modal-overlay" id="modal-overlay"></div>
+    <div class="modal-content">
+      <h2 id="modal-title">하빗 추가</h2>
+      <div class="form-group">
+        <label>이름 <span class="required">*</span></label>
+        <input id="modal-habit-name" type="text" placeholder="예: 금연 도전" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label>유형</label>
+        <select id="modal-habit-type">
+          <option value="quit-smoking">금연</option>
+          <option value="quit-drinking">금주</option>
+          <option value="sleep">수면 루틴</option>
+          <option value="custom">커스텀</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>카테고리</label>
+        <select id="modal-habit-sector">
+          <!-- 동적 렌더링: app.js populateSectorSelect() -->
+        </select>
+      </div>
+      <div class="form-group">
+        <label>시작일</label>
+        <input id="modal-habit-start" type="date">
+      </div>
+      <div class="form-group">
+        <label>스트리크 목표 (일)</label>
+        <input id="modal-habit-goal" type="number" value="7" min="1" max="365">
+      </div>
+      <div class="modal-actions">
+        <button id="modal-save-btn" class="btn-primary">저장</button>
+        <button id="modal-cancel-btn" class="btn-secondary">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 하단 네비게이션 -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-view="home">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">홈</span>
+    </button>
+    <button class="nav-btn" data-view="stats">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">통계</span>
+    </button>
+    <button class="nav-btn" data-view="settings">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">설정</span>
+    </button>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="habits.js"></script>
+  <script src="charts.js"></script>
+  <script src="notify.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
